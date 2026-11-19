@@ -11,19 +11,20 @@ const HeaderTitle = ({ title }) => {
   )
 }
 
-const Builder = forwardRef(({ header, experiences, projects, skills, education, certifications, settings }, ref) => {
+const Builder = forwardRef(({ header, experiences, projects, skills, education, certifications, settings, template = "minimal" }, ref) => {
   const selectedPreview = settings.previewType.find((o) => o.selected)?.value ?? "exact";
-  const selectedPageSize = settings.pageSize.find((o) => o.selected)?.value ?? "aspect-[1/1.414] w-198.5 h-280.75";
+  const selectedPageSize = settings.pageSize.find((o) => o.selected)?.value ?? "a4";
   const selectedFont = settings.font.find((o) => o.selected)?.value ?? "font-sans";
   const zoom = settings.zoom.value ?? 1;
 
-  const pageClass = selectedPreview === "exact" ? selectedPageSize : "w-full";
+  const paper = { a4: { width: "210mm", minHeight: "297mm" }, letter: { width: "8.5in", minHeight: "11in" }, legal: { width: "8.5in", minHeight: "14in" } }[selectedPageSize] ?? { width: "210mm", minHeight: "297mm" };
+  const templateClasses = { minimal: "", modern: "resume-modern", sharp: "resume-sharp", compact: "resume-compact" };
 
   return (
     <div
-      style={{ transform: `scale(${zoom})`, fontFamily: `'${selectedFont}', sans-serif`, transformOrigin: "top left" }}
-      className={`resume-page border border-gray-300 rounded-sm pl-6 pr-6 pt-4 pb-4 flex flex-col shrink-0
-        ${pageClass}`}
+      style={{ transform: `scale(${zoom})`, fontFamily: `'${selectedFont}', sans-serif`, transformOrigin: "top center", width: selectedPreview === "exact" ? paper.width : "100%", minHeight: selectedPreview === "exact" ? paper.minHeight : undefined }}
+      data-template={template}
+      className={`resume-page border border-gray-300 rounded-sm px-8 py-7 flex flex-col shrink-0 bg-white ${templateClasses[template] ?? ""}`}
       ref={ref}
     >
 
@@ -55,7 +56,7 @@ const Builder = forwardRef(({ header, experiences, projects, skills, education, 
                   </div>
                 }
               </div>
-              <ul className={`list-disc ${section.sublabel && section.sublabel.value.length > 0 ? "ml-7" : "ml-6"}`}> {section.value} </ul>
+              <ul className={`list-disc ${section.sublabel && section.sublabel.value.length > 0 ? "ml-7" : "ml-6"}`}>{section.value.filter(Boolean).map((bullet, bulletIndex) => <li key={bulletIndex}>{bullet}</li>)}</ul>
             </div>
             ))}
           </div>
@@ -87,7 +88,7 @@ const Builder = forwardRef(({ header, experiences, projects, skills, education, 
                 <div className={project.date.className}>{project.date.value}</div>
               </div>
               <ol className={project.description.className}>
-                {project.description.value}
+                {project.description.value.filter(Boolean).map((bullet, bulletIndex) => <li key={bulletIndex}>{bullet}</li>)}
               </ol>
             </section>
           )

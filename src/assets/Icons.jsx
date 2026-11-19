@@ -7,6 +7,10 @@ import {
   
   LinkedinOutlined,
   LinkedinFilled,
+  GlobalOutlined,
+  PhoneOutlined,
+  EnvironmentOutlined,
+  LinkOutlined,
 } from "@ant-design/icons";
 
 import { Mail } from "lucide-react";
@@ -21,4 +25,9 @@ export const ICONS = {
 
   LinkedinOutlined,
   LinkedinFilled,
+  GlobalOutlined,
+  PortfolioOutlined: GlobalOutlined,
+  PhoneOutlined,
+  EnvironmentOutlined,
+  LinkOutlined,
 };

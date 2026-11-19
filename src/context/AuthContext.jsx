@@ -36,8 +36,6 @@ export const AuthProvider = ({ children }) => {
         withCredentials: true,
       }
     );
-    console.log(res)
-
     if (res.status !== 200) {
       throw new Error(res.data.message || "Login failed");
     }

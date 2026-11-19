@@ -1,4 +1,3 @@
-import Switch from "./Switch";
 import ZoomHandler from "./ZoomHandler";
 
 const getSelected = (arr) => arr.find((o) => o.selected) ?? arr[0];
@@ -17,9 +16,6 @@ const SettingsToolbar = ({ settings, setSettings }) => {
   return (
     <div className="flex flex-wrap items-center gap-3 text-sm text-slate-700">
       <ZoomHandler settings={settings} setSettings={setSettings} />
-      <Divider />
-
-      <Switch label="Free Edit" checked={settings.modifyEnabled.value} onChange={(v) => update("modifyEnabled", v)} />
       <Divider />
 
       <SettingSelect label="Page" options={settings.pageSize} onChange={(v) => update("pageSize", v)} />

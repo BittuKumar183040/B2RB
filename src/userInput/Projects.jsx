@@ -2,28 +2,12 @@ import { useRef, useEffect, useState } from "react"
 import Seperator from "../components/Seperator"
 import { X, ChevronDown, ChevronRight, Plus, FolderOpen, AlignLeft, Tag } from "lucide-react"
 
-const childrenToHTML = (node) => {
-  if (typeof node === "string") return node
-  if (Array.isArray(node)) return node.map(childrenToHTML).join("")
-  if (node?.type === "span") {
-    return `<span class="${node.props.className}">${childrenToHTML(node.props.children)}</span>`
-  }
-  return ""
-}
-
-const getHTML = (li) => {
-  return (
-    li?.props?.dangerouslySetInnerHTML?.__html ??
-    childrenToHTML(li?.props?.children)
-  )
-}
-
 const EditableBullet = ({ html, onChange, onEnter }) => {
   const ref = useRef(null)
 
   useEffect(() => {
-    if (ref.current && ref.current.innerHTML !== html) {
-      ref.current.innerHTML = html
+    if (ref.current && ref.current.textContent !== html) {
+      ref.current.textContent = html
     }
   }, [html])
 
@@ -33,7 +17,7 @@ const EditableBullet = ({ html, onChange, onEnter }) => {
       contentEditable
       suppressContentEditableWarning
       className="border border-slate-200 rounded-lg w-full px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent transition-all min-h-[36px]"
-      onInput={(e) => onChange(e.currentTarget.innerHTML)}
+      onInput={(e) => onChange(e.currentTarget.textContent)}
       onKeyDown={(e) => {
         if (e.key === "Enter") {
           e.preventDefault()
@@ -70,11 +54,7 @@ const Projects = ({ projects, setProjects }) => {
     setProjects(prev =>
       prev.map((proj, i) => {
         if (i !== projIndex) return proj
-        const newList = proj.description.value.map((li, j) =>
-          j === descIndex
-            ? <li key={j} dangerouslySetInnerHTML={{ __html: html }} />
-            : li
-        )
+        const newList = proj.description.value.map((bullet, j) => j === descIndex ? html : bullet)
         return { ...proj, description: { ...proj.description, value: newList } }
       })
     )
@@ -88,7 +68,7 @@ const Projects = ({ projects, setProjects }) => {
           ...proj,
           description: {
             ...proj.description,
-            value: [...proj.description.value, <li key={Date.now()}></li>]
+            value: [...proj.description.value, ""]
           }
         }
       })
@@ -101,10 +81,7 @@ const Projects = ({ projects, setProjects }) => {
         if (i !== projIndex) return proj
         const newList = proj.description.value
           .filter((_, j) => j !== descIndex)
-          .map((li, idx) => {
-            const html = getHTML(li)
-            return <li key={idx} dangerouslySetInnerHTML={{ __html: html }} />
-          })
+          .map((bullet) => bullet)
         return { ...proj, description: { ...proj.description, value: newList } }
       })
     )
@@ -117,7 +94,7 @@ const Projects = ({ projects, setProjects }) => {
       live: { label: "Live URL", className: "font-medium", value: "" },
       github: { label: "GitHub", className: "font-medium", value: "" },
       date: { label: "Date", className: "text-xs italic", value: "" },
-      description: { label: "Description", className: "list-disc pl-5 space-y-px ml-2 text-sm", value: [<li key={Date.now()}></li>] }
+      description: { label: "Description", className: "list-disc pl-5 space-y-px ml-2 text-sm", value: [""] }
     }
     setProjects(prev => [...prev, template])
     setCollapsedProjects(prev => ({ ...prev, [projects.length]: false }))
@@ -210,7 +187,7 @@ const Projects = ({ projects, setProjects }) => {
                                 <div key={liIndex} className="flex gap-2 items-start">
                                   <span className="text-slate-300 mt-2.5 text-xs select-none">•</span>
                                   <EditableBullet
-                                    html={getHTML(li)}
+                                    html={li}
                                     onChange={(html) => updateDescription(index, liIndex, html)}
                                     onEnter={() => addDescription(index)}
                                   />

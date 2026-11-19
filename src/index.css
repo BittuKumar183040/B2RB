@@ -25,36 +25,51 @@
 }
 
 @media print {
-
-  body * {
-     visibility: hidden;
-  }
-  
   @page {
-    margin: 0;    
-    font-size-adjust: unset;
+    margin: 12mm;
   }
-
-  .resume-page,
-  .resume-page * {
-    visibility: visible;
+  html, body, #root {
+    height: auto !important;
+    overflow: visible !important;
   }
-  div.resume-sidebar{
+  .h-dvh, .overflow-hidden {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+  .resume-sidebar, .resume-toolbar, .resume-topbar, [role="alert"] {
     display: none;
   }
-  
-  div.resume-divider {
+  .resume-divider {
+    display: block !important;
+    overflow: visible !important;
+    padding: 0 !important;
     zoom: 1 !important;
-    overflow: visible;
-    width: 100% !important;
-  }
-  
-  .resume-page {
-    position: fixed;
-    left: 0;
-    top: 0;
-    border: none;
-    border-radius: 0 !important;
     box-shadow: none !important;
   }
+  .resume-page {
+    width: 100% !important;
+    min-height: 0 !important;
+    transform: none !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+    break-inside: auto;
+  }
+  .resume-page li {
+    break-inside: avoid;
+  }
+  .resume-modern h1 { color: #2563eb; }
+  .resume-sharp h1 { border-bottom: 2px solid #7c3aed; padding-bottom: 6px; }
+  .resume-compact { font-size: 0.9em; }
+  a { color: inherit; text-decoration: none; }
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
 }
+
+.resume-modern h1 { color: #2563eb; }
+.resume-sharp h1 { border-bottom: 2px solid #7c3aed; padding-bottom: 6px; }
+.resume-compact { font-size: 0.9em; }

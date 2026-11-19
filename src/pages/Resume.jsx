@@ -1,98 +1,121 @@
-import { useEffect, useRef, useState } from 'react';
-import GeneratePdf from '../components/GeneratePdf';
-import Builder from '../resume/Builder';
-import { MenuOutlined } from '@ant-design/icons';
-import Header from '../userInput/Header';
-import { SeperatorVertical } from '../components/Seperator';
-import Experience from '../userInput/Experience';
-import Projects from '../userInput/Projects';
-import Skills from '../userInput/Skills';
-import Education from '../userInput/Education';
-import Certification from '../userInput/Certification';
-import { certificationsData, educationData, experiencesData, headerData, projectsData, skillsData } from '../data/ResumeData';
-import SettingsToolbar from '../components/SettingsToolbar';
-import { FONTS } from '../data/fonts';
-import { Menu, TextAlignStart } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import Builder from "../resume/Builder";
+import Header from "../userInput/Header";
+import Experience from "../userInput/Experience";
+import Projects from "../userInput/Projects";
+import Skills from "../userInput/Skills";
+import Education from "../userInput/Education";
+import Certification from "../userInput/Certification";
+import { createEmptyResume } from "../data/ResumeData";
+import SettingsToolbar from "../components/SettingsToolbar";
+import { FONTS } from "../data/fonts";
+import { createResume, getResume, updateResume } from "../helper/resumeApi";
+import { ArrowLeft, Check, LoaderCircle, Menu, TextAlignStart } from "lucide-react";
+import { SeperatorVertical } from "../components/Seperator";
+import GeneratePdf from "../components/GeneratePdf";
+
+const normalizeContent = (savedContent) => {
+  const defaults = createEmptyResume();
+  const savedHeader = savedContent?.header ?? {};
+  const savedLinks = savedHeader.links ?? {};
+  const savedItems = savedLinks.items ?? [];
+  const items = defaults.header.links.items.map((defaultItem) => {
+    const savedItem = savedItems.find((item) => item.key === defaultItem.key);
+    return savedItem ? { ...defaultItem, ...savedItem, icon: typeof savedItem.icon === "string" ? savedItem.icon : defaultItem.icon } : defaultItem;
+  });
+  const defaultKeys = new Set(defaults.header.links.items.map((item) => item.key));
+  items.push(...savedItems.filter((item) => !defaultKeys.has(item.key)));
+  return {
+    ...defaults,
+    ...savedContent,
+    header: {
+      ...defaults.header,
+      ...savedHeader,
+      contacts: { ...defaults.header.contacts, ...savedHeader.contacts, icon: typeof savedHeader.contacts?.icon === "string" ? savedHeader.contacts.icon : defaults.header.contacts.icon },
+      links: { ...defaults.header.links, ...savedLinks, items },
+    },
+  };
+};
 
 function Resume () {
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const idFromUrl = searchParams.get("id");
+  const templateFromUrl = searchParams.get("template") || "minimal";
   const [sidePanelCollapse, setSidePanelCollapse] = useState(false);
-  const resumeContent = useRef(null);
-
-  const [header, setHeader] = useState(headerData)
-  const [experiences, setExperiences] = useState(experiencesData)
-  const [projects, setProjects] = useState(projectsData)
-  const [skills, setSkills] = useState(skillsData)
-  const [education, setEducation] = useState(educationData)
-  const [certifications, setCertifications] = useState(certificationsData)
-
-  const [settings, setSettings] = useState({
+  const [resumeId, setResumeId] = useState(idFromUrl);
+  const [title, setTitle] = useState("Untitled resume");
+  const [content, setContent] = useState(createEmptyResume);
+  const [status, setStatus] = useState("loading");
+  const [error, setError] = useState("");
+  const saving = useRef(false);
+  const revision = useRef(0);
+  const settings = useMemo(() => ({
     zoom: { label: "Zoom", value: 1 },
-    modifyEnabled: { label: "Free Edit", value: false},
-    pageSize:[
-      {label: "A4", value: "aspect-[1/1.414] w-198.5 h-280.75"},
-      {label: "Letter", value: "aspect-[1.275/1] w-200 h-157.48"},
-      {label: "Legal", value: "aspect-[1.275/1] w-200 h-216"}
-    ],
-    font: FONTS,
-    previewType: [
-      { label: "Exact", value: "exact" },
-      { label: "Webpage", value: "webpage" }
-    ]
-   })
+    pageSize: [{ label: "A4", value: "a4" }, { label: "Letter", value: "letter" }, { label: "Legal", value: "legal" }],
+    font: FONTS, previewType: [{ label: "Exact", value: "exact" }, { label: "Webpage", value: "webpage" }],
+  }), []);
+  const [currentSettings, setCurrentSettings] = useState(settings);
 
   useEffect(() => {
-    console.log(settings)
-    if (settings.modifyEnabled.value && resumeContent.current) {
-      resumeContent.current.contentEditable = true;
-    } else if (resumeContent.current) {
-      resumeContent.current.contentEditable = false;
-    }
-  }, [settings, settings.modifyEnabled.value])
+    let active = true;
+    if (!idFromUrl) { setResumeId(null); setTitle("Untitled resume"); setContent(createEmptyResume()); setStatus("ready"); return () => { active = false; }; }
+    setStatus("loading");
+    getResume(idFromUrl).then((resume) => {
+      if (!active) return;
+      setResumeId(resume.id); setTitle(resume.title); setContent(normalizeContent(resume.content));
+      setStatus("ready");
+    }).catch(() => { if (active) { setError("This resume could not be loaded."); setStatus("error"); } });
+    return () => { active = false; };
+  }, [idFromUrl]);
 
-  return (
-    <div className=' flex flex-col h-dvh w-full'>
-      <div className={` relative flex-1 flex justify-between  ${sidePanelCollapse ? "" : "overflow-auto"}`}>
-        <div className={` resume-sidebar relative shrink-0 space-y-2 shadow overflow-y-auto overflow-x-hidden transition-all 
-          ${sidePanelCollapse ? "w-8 p-0" : " xl:w-110 md:w-82 w-60 p-4"}`}>
+  const save = useCallback(async () => {
+    if (saving.current || status === "loading") return false;
+    const savedRevision = revision.current;
+    saving.current = true; setStatus("saving"); setError("");
+    try {
+      const payload = { title: title.trim() || "Untitled resume", template: templateFromUrl, content };
+      const resume = resumeId ? await updateResume(resumeId, payload) : await createResume(payload);
+      setResumeId(resume.id); setTitle(resume.title); setStatus(revision.current === savedRevision ? "saved" : "ready");
+      if (!idFromUrl) navigate(`/resume?id=${resume.id}`, { replace: true });
+      return true;
+    } catch (saveError) { setStatus("error"); setError(saveError.response?.data?.message || "Could not save your resume. Please retry."); }
+    finally { saving.current = false; }
+  }, [content, idFromUrl, navigate, resumeId, status, templateFromUrl, title]);
 
-          <div className='flex items-center justify-between border-b-2 border-gray-300'>
-            {!sidePanelCollapse && <img src="/logo.png" alt="Logo" className='h-6' />}
-            <button className=' p-2 cursor-pointer ' onClick={() => setSidePanelCollapse(!sidePanelCollapse)}> {sidePanelCollapse ? <TextAlignStart size={18} /> : <Menu size={18} /> }</button>
-          </div>
+  const [header, setHeader] = [content.header, (value) => { revision.current += 1; setStatus("ready"); setContent((prev) => ({ ...prev, header: typeof value === "function" ? value(prev.header) : value })); }];
+  const sectionSetter = (key) => (value) => { revision.current += 1; setStatus("ready"); setContent((prev) => ({ ...prev, [key]: typeof value === "function" ? value(prev[key]) : value })); };
+  const handleBack = async () => {
+    if ((status === "ready" || status === "error") && !(await save())) return;
+    navigate("/dashboard");
+  };
 
-          <div className={` ${sidePanelCollapse && "w-0 opacity-0"} transition-all`}>
-            <Header header={header} setHeader={setHeader} />
-            <Experience experiences={experiences} setExperiences={setExperiences} />
-            <Projects projects={projects} setProjects={setProjects} />
-            <Skills skills={skills} setSkills={setSkills} />
-            <Education education={education} setEducation={setEducation} />
-            <Certification certifications={certifications} setCertifications={setCertifications} />
-          </div>
+  useEffect(() => {
+    if (status !== "ready" && status !== "saved") return undefined;
+    const timer = window.setTimeout(() => { if (status === "ready") save(); }, 1800);
+    return () => window.clearTimeout(timer);
+  }, [content, title, save, status]);
 
-        </div>
-
-        <div style={{ zoom: settings.zoom.value }} className={`resume-divider flex items-start ${settings.previewType.find((o) => o.selected)?.value === "webpage" ? "" : " xl:justify-center"} w-full relative overflow-auto shadow-inner transition-all`}>
-          <Builder
-            header={header} 
-            experiences={experiences} 
-            projects={projects} 
-            skills={skills} 
-            education={education} 
-            certifications={certifications} 
-            settings={settings}  
-            ref={resumeContent}  
-          />
-        </div>
-      </div>
-      <div className=' flex justify-between items-center p-4 bg-white gap-2 shadow-inner'>
-        <SettingsToolbar settings={settings} setSettings={setSettings} />
-        <div className=' flex items-center h-full gap-4'>
-          <SeperatorVertical />
-          <GeneratePdf />
-        </div>
+  if (status === "loading") return <div className="h-dvh flex items-center justify-center text-slate-500">Loading resume…</div>;
+  return <div className="flex flex-col h-dvh w-full bg-slate-100">
+    <div className="flex items-center gap-3 bg-white border-b px-4 py-2 resume-topbar">
+      <button onClick={handleBack} className="p-2 text-slate-600 hover:text-emerald-600" aria-label="Back to dashboard"><ArrowLeft size={18} /></button>
+      <input value={title} onChange={(event) => { revision.current += 1; setTitle(event.target.value); setStatus("ready"); }} aria-label="Resume title" className="min-w-0 flex-1 font-semibold text-slate-800 outline-none" />
+      <span role="status" className="text-xs text-slate-500 flex items-center gap-1">{status === "saving" ? <><LoaderCircle className="animate-spin" size={14} />Saving…</> : status === "saved" ? <><Check size={14} className="text-emerald-600" />Saved</> : status === "error" ? error : "Unsaved changes"}</span>
+      <button onClick={save} disabled={status === "saving"} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Save</button>
+    </div>
+    {error && <div role="alert" className="bg-red-50 px-4 py-2 text-sm text-red-700">{error}</div>}
+    <div className="relative flex-1 flex justify-between overflow-hidden">
+      <aside className={`resume-sidebar relative shrink-0 space-y-2 shadow overflow-y-auto overflow-x-hidden transition-all bg-white ${sidePanelCollapse ? "w-10 p-1" : "xl:w-110 md:w-82 w-60 p-4"}`}>
+        <div className="flex items-center justify-between border-b border-gray-300 pb-2">{!sidePanelCollapse && <img src="/logo.png" alt="Logo" className="h-6" />}<button className="p-2" onClick={() => setSidePanelCollapse(!sidePanelCollapse)} aria-label="Toggle editor panel">{sidePanelCollapse ? <TextAlignStart size={18} /> : <Menu size={18} />}</button></div>
+        {!sidePanelCollapse && <><Header header={header} setHeader={setHeader} /><Experience experiences={content.experiences} setExperiences={sectionSetter("experiences")} /><Projects projects={content.projects} setProjects={sectionSetter("projects")} /><Skills skills={content.skills} setSkills={sectionSetter("skills")} /><Education education={content.education} setEducation={sectionSetter("education")} /><Certification certifications={content.certifications} setCertifications={sectionSetter("certifications")} /></>}
+      </aside>
+      <div className="resume-divider flex items-start justify-center w-full relative overflow-auto shadow-inner p-8">
+        <Builder header={content.header} experiences={content.experiences} projects={content.projects} skills={content.skills} education={content.education} certifications={content.certifications} settings={currentSettings} template={templateFromUrl} />
       </div>
     </div>
-  )
+    <div className="flex justify-between items-center p-3 bg-white gap-2 shadow-inner resume-toolbar"><SettingsToolbar settings={currentSettings} setSettings={setCurrentSettings} /><div className="flex items-center h-full gap-4"><SeperatorVertical /><GeneratePdf /></div></div>
+  </div>;
 }
-
 export default Resume;

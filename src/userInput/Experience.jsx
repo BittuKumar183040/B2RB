@@ -2,28 +2,12 @@ import { useRef, useEffect, useState } from "react"
 import Seperator from "../components/Seperator"
 import { X, ChevronDown, ChevronRight, Plus, Briefcase, AlignLeft } from "lucide-react"
 
-const childrenToHTML = (node) => {
-  if (typeof node === "string") return node
-  if (Array.isArray(node)) return node.map(childrenToHTML).join("")
-  if (node?.type === "span") {
-    return `<span class="${node.props.className}">${childrenToHTML(node.props.children)}</span>`
-  }
-  return ""
-}
-
-const getHTML = (li) => {
-  return (
-    li?.props?.dangerouslySetInnerHTML?.__html ??
-    childrenToHTML(li?.props?.children)
-  )
-}
-
 const EditableBullet = ({ html, onChange, onEnter }) => {
   const ref = useRef(null)
 
   useEffect(() => {
-    if (ref.current && ref.current.innerHTML !== html) {
-      ref.current.innerHTML = html
+    if (ref.current && ref.current.textContent !== html) {
+      ref.current.textContent = html
     }
   }, [html])
 
@@ -33,7 +17,7 @@ const EditableBullet = ({ html, onChange, onEnter }) => {
       contentEditable
       suppressContentEditableWarning
       className="border border-slate-200 rounded-lg w-full px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent transition-all min-h-[36px]"
-      onInput={(e) => onChange(e.currentTarget.innerHTML)}
+      onInput={(e) => onChange(e.currentTarget.textContent)}
       onKeyDown={(e) => {
         if (e.key === "Enter") {
           e.preventDefault()
@@ -74,11 +58,7 @@ const Experience = ({ experiences, setExperiences }) => {
         const updatedSections = exp.description.value.map((section, sIdx) => {
           if (sIdx !== sectionIndex) return section
 
-          const newBullets = section.value.map((li, bIdx) =>
-            bIdx === liIndex
-              ? <li key={bIdx} dangerouslySetInnerHTML={{ __html: html }} />
-              : li
-          )
+          const newBullets = section.value.map((bullet, bIdx) => bIdx === liIndex ? html : bullet)
 
           return { ...section, value: newBullets }
         })
@@ -103,7 +83,7 @@ const Experience = ({ experiences, setExperiences }) => {
             ...section,
             value: [
               ...section.value,
-              <li key={Date.now()}></li>
+              ""
             ]
           }
         })
@@ -124,16 +104,11 @@ const Experience = ({ experiences, setExperiences }) => {
         const updatedSections = exp.description.value.map((section, sIdx) => {
           if (sIdx !== sectionIndex) return section
 
-          let newBullets = section.value
-            .filter((_, bIdx) => bIdx !== liIndex)
-            .map((li, idx) => {
-              const html = getHTML(li)
-              return <li key={idx} dangerouslySetInnerHTML={{ __html: html }} />
-            })
+          let newBullets = section.value.filter((_, bIdx) => bIdx !== liIndex)
 
           // ✅ ensure at least one bullet exists
           if (newBullets.length === 0) {
-            newBullets = [<li key={Date.now()}></li>]
+            newBullets = [""]
           }
 
           return { ...section, value: newBullets }
@@ -202,7 +177,7 @@ const Experience = ({ experiences, setExperiences }) => {
             className: "",
             value: []
           },
-          value: [<li key={Date.now()}></li>]
+          value: [""]
         }
 
         return {
@@ -251,7 +226,7 @@ const Experience = ({ experiences, setExperiences }) => {
               className: "",
               value: []
             },
-            value: [<li key={Date.now()}></li>]
+          value: [""]
           }
         ]
       }
@@ -380,7 +355,7 @@ const Experience = ({ experiences, setExperiences }) => {
                                         <div key={liIndex} className="flex gap-2 items-start">
                                           <span className="text-slate-400 mt-2.5 text-xs select-none">•</span>
                                           <EditableBullet
-                                            html={getHTML(li)}
+                                            html={li}
                                             onChange={(html) =>
                                               updateDescription(index, sectionIndex, liIndex, html)
                                             }
