@@ -106,7 +106,7 @@ const Login = () => {
                     name="password"
                     value={form.password}
                     onChange={handleChange}
-                    placeholder="••••••••"
+                    placeholder="•••••••••"
                     className="w-full px-4 py-3 pr-12 text-sm text-gray-900 bg-gray-50 border border-gray-200 rounded-xl placeholder-gray-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 transition-all duration-200"
                   />
                   <button
