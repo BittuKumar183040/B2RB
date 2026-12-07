@@ -58,10 +58,10 @@ const Navbar = () => {
 
         <div className="flex items-center gap-3">
           <a
-            href="https://github.com/BittuKumar183040/B2RB"
+            href="https://github.com/BittuKumar183040/ResumeBuilder"
             target="_blank"
             rel="noreferrer"
-            className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-600 border border-gray-200 rounded-lg hover:border-gray-400 hover:text-gray-900 transition-all duration-200"
+            className="hidden sm:flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-600 border border-gray-200 rounded-lg hover:border-gray-400 hover:text-gray-900 transition-all duration-200"
           >
             <GithubFilled />
             GitHub

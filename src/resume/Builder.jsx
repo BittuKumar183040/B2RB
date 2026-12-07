@@ -24,14 +24,14 @@ const Builder = forwardRef(({ header, experiences, projects, skills, education, 
     <div
       style={{ transform: `scale(${zoom})`, fontFamily: `'${selectedFont}', sans-serif`, transformOrigin: "top center", width: selectedPreview === "exact" ? paper.width : "100%", minHeight: selectedPreview === "exact" ? paper.minHeight : undefined }}
       data-template={template}
-      className={`resume-page border border-gray-300 rounded-sm px-8 py-7 flex flex-col shrink-0 bg-white ${templateClasses[template] ?? ""}`}
+      className={`resume-page mx-auto border border-gray-300 rounded-sm px-8 py-7 flex flex-col shrink-0 bg-white ${templateClasses[template] ?? ""}`}
       ref={ref}
     >
 
       <Header header={header} />
 
       {/* EXPERIENCE */}
-      {experiences.length > 0 && <Header title="EXPERIENCE" />}
+      {experiences.length > 0 && <HeaderTitle title="EXPERIENCE" />}
       {experiences.map((exp, i) => (
         <div key={i} className="text-sm">
           <div className="flex justify-between font-semibold">
@@ -118,7 +118,7 @@ const Builder = forwardRef(({ header, experiences, projects, skills, education, 
       </section>
 
       <section>
-        {education.length > 0 && <Header title={"EDUCATION"} />}
+        {education.length > 0 && <HeaderTitle title={"EDUCATION"} />}
         {education.map((edu, index) => (
           <div key={index} className="ml-3">
             <div className="flex justify-between text-sm font-medium mt-2">

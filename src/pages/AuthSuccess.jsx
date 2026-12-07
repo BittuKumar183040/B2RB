@@ -1,20 +1,5 @@
-import { useEffect } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Navigate } from "react-router-dom";
 
-const AuthSuccess = () => {
-  const [params] = useSearchParams();
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    const token = params.get("token");
-
-    if (token) {
-      localStorage.setItem("token", token);
-      navigate("/dashboard");
-    }
-  }, []);
-
-  return <div>Logging in...</div>;
-};
-
-export default AuthSuccess
+export default function AuthSuccess() {
+  return <Navigate to="/dashboard" replace />;
+}

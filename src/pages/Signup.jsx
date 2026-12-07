@@ -13,19 +13,26 @@ const Signup = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
 
+  const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting || form.password !== form.confirm) return;
+    setSubmitting(true);
+    setError("");
     try {
-      console.log(form)
-      const res = await backendAPI.post("/auth/register", form);
-      console.log("User registered:", res.data);
+      const { name, email, password } = form;
+      await backendAPI.post("/auth/register", { name, email, password });
       navigate("/login");
     } catch (error) {
-      console.error("Registration failed:", error.response?.data || error.message);
+      setError(error.response?.data?.message || "Registration failed. Please try again.");
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -73,6 +80,7 @@ const Signup = () => {
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4">
+              {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
               <div>
                 <label className="block text-sm font-semibold text-gray-700 mb-1.5">
                   Full Name
@@ -182,12 +190,12 @@ const Signup = () => {
 
               <button
                 type="submit"
-                disabled={ !form.name || !form.email || !form.password || !form.confirm || form.password !== form.confirm}
+                disabled={submitting || !form.name || !form.email || !form.password || !form.confirm || form.password !== form.confirm}
                 className=" w-full py-3.5 font-bold text-sm rounded-xl mt-2 transition-all duration-200
                   bg-emerald-600 text-white hover:bg-emerald-700 hover:-translate-y-0.5 shadow-lg shadow-emerald-200
                   disabled:bg-gray-300 disabled:text-gray-500 disabled:shadow-none disabled:cursor-not-allowed disabled:hover:translate-y-0"
                 >
-                Create Account →
+                {submitting ? "Creating account…" : "Create account"}
               </button>
             </form>
           </div>

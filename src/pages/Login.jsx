@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import GoogleButton from "../components/GoogleButton";
@@ -30,8 +30,7 @@ const Login = () => {
       await login(form.email, form.password);
       navigate("/dashboard");
     } catch (err) {
-      console.log(err.response?.data?.message || err.message);
-      setError(err.response?.data?.message || "Invalid email or password");
+      setError(err.response?.data?.message || "Could not complete sign-in. Check your connection and try again.");
     } finally {
       setLoading(false);
     }
@@ -69,7 +68,7 @@ const Login = () => {
             </div>
 
             {error && (
-              <div className="flex items-center gap-2 px-4 py-3 mb-4 bg-red-50 border border-red-200 rounded-xl text-sm text-red-600 font-medium">
+              <div role="alert" className="flex items-center gap-2 px-4 py-3 mb-4 bg-red-50 border border-red-200 rounded-xl text-sm text-red-600 font-medium">
                 <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01M12 3a9 9 0 110 18A9 9 0 0112 3z" />
                 </svg>
@@ -78,14 +77,14 @@ const Login = () => {
             )}
             <GoogleButton />
 
-            <div className="space-y-4">
+            <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1.5">
+                <label htmlFor="email" className="block text-sm font-semibold text-gray-700 mb-1.5">
                   Email address
                 </label>
                 <input
                   type="email"
-                  name="email"
+                  name="email" id="email" autoComplete="email" required
                   value={form.email}
                   onChange={handleChange}
                   placeholder="you@example.com"
@@ -95,22 +94,19 @@ const Login = () => {
 
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="block text-sm font-semibold text-gray-700">Password</label>
-                  <a href="#" className="text-xs text-emerald-600 font-semibold hover:underline">
-                    Forgot password?
-                  </a>
+                  <label htmlFor="password" className="block text-sm font-semibold text-gray-700">Password</label>
                 </div>
                 <div className="relative">
                   <input
                     type={showPassword ? "text" : "password"}
-                    name="password"
+                    name="password" id="password" autoComplete="current-password" required
                     value={form.password}
                     onChange={handleChange}
                     placeholder="•••••••••"
                     className="w-full px-4 py-3 pr-12 text-sm text-gray-900 bg-gray-50 border border-gray-200 rounded-xl placeholder-gray-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 transition-all duration-200"
                   />
                   <button
-                    type="button"
+                    type="button" aria-label={showPassword ? "Hide password" : "Show password"}
                     onClick={() => setShowPassword(!showPassword)}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
                   >
@@ -130,7 +126,6 @@ const Login = () => {
 
               <button
                 type="submit"
-                onClick={handleSubmit}
                 disabled={loading || !form.email || !form.password}
                 className=" w-full py-3.5 font-bold text-sm rounded-xl mt-2 transition-all duration-200
                   bg-emerald-600 text-white hover:bg-emerald-700 hover:-translate-y-0.5 shadow-lg shadow-emerald-200
@@ -145,7 +140,7 @@ const Login = () => {
                   "Log in →"
                 )}
               </button>
-            </div>
+            </form>
           </div>
 
           <p className="text-center text-xs text-gray-400 mt-6">

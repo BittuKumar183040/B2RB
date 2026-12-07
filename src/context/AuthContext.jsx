@@ -8,49 +8,22 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    verifyAuth();
+    const controller = new AbortController();
+    backendAPI.get("/auth/me", { signal: controller.signal })
+      .then(({ data }) => { if (!controller.signal.aborted) setUser(data.user); })
+      .catch(() => {})
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
   }, []);
 
-  const verifyAuth = async () => {
-    try {
-      const res = await backendAPI.get(`${import.meta.env.VITE_API_URL}/auth/me`, { withCredentials: true })
-      if (res.status === 200) {
-        setUser(res.data.user);
-      } else {
-        setUser(null);
-      }
-    } catch {
-      setUser(null);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const login = async (email, password) => {
-    const formData = { email, password };
-    const res = await backendAPI.post(
-      `${import.meta.env.VITE_API_URL}/auth/login`,
-      formData,
-      {
-        headers: { "Content-Type": "application/json" },
-        withCredentials: true,
-      }
-    );
-    if (res.status !== 200) {
-      throw new Error(res.data.message || "Login failed");
-    }
-    verifyAuth();
-    return res.data;
+    await backendAPI.post("/auth/login", { email, password });
+    const { data } = await backendAPI.get("/auth/me");
+    setUser(data.user);
   };
 
   const logout = async () => {
-    await backendAPI.post(
-      `${import.meta.env.VITE_API_URL}/auth/logout`, {},
-      {
-        withCredentials: true,
-        headers: { "Content-Type": "application/json" },
-      }
-    );
+    await backendAPI.post("/auth/logout");
     setUser(null);
   };
 
