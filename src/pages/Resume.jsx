@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { startingBlocks } from "../resume/blocks";
+import { BlockEditor, DocumentPreview } from "../resume/Document";
 import Builder from "../resume/Builder";
 import Header from "../userInput/Header";
 import Experience from "../userInput/Experience";
@@ -44,6 +46,8 @@ function Resume () {
   const idFromUrl = searchParams.get("id");
   const templateFromUrl = searchParams.get("template") || "minimal";
   const [template, setTemplate] = useState(templateFromUrl);
+  const isDocument = ["folio", "executive"].includes(template);
+  const [zoom, setZoom] = useState(() => Math.max(0.3, Math.min(1, (window.innerWidth - (window.innerWidth >= 768 ? 400 : 30)) / 816)));
   const [mobileView, setMobileView] = useState("edit");
   const [loadAttempt, setLoadAttempt] = useState(0);
   const createdId = useRef(null);
@@ -70,7 +74,7 @@ function Resume () {
     let active = true;
     setError("");
     setTemplate(templateFromUrl);
-    if (!idFromUrl) { setResumeId(null); setTitle("Untitled resume"); setContent(createEmptyResume()); setStatus("ready"); return () => { active = false; }; }
+    if (!idFromUrl) { setResumeId(null); setTitle("Untitled resume"); setContent(["folio", "executive"].includes(templateFromUrl) ? { ...createEmptyResume(), blocks: startingBlocks(templateFromUrl) } : createEmptyResume()); setStatus("ready"); return () => { active = false; }; }
     setStatus("loading");
     getResume(idFromUrl).then((resume) => {
       if (!active) return;
@@ -123,7 +127,7 @@ function Resume () {
     </main>
   );
   if (status === "loading") return <div className="h-dvh flex items-center justify-center text-slate-500">Loading resume…</div>;
-  return <div className="flex flex-col h-dvh w-full bg-slate-100">
+  return <div className={`flex flex-col h-dvh w-full bg-slate-100 ${isDocument ? "paper-editor" : ""}`}>
     <div className="flex items-center gap-3 bg-white border-b px-4 py-2 resume-topbar">
       <button disabled={status === "saving"} onClick={handleBack} className="p-2 text-slate-600 hover:text-emerald-600" aria-label="Back to dashboard"><ArrowLeft size={18} /></button>
       <input maxLength={160} value={title} onChange={(event) => { revision.current += 1; setTitle(event.target.value); if (!saving.current) setStatus("ready"); }} aria-label="Resume title" className="min-w-0 flex-1 font-semibold text-slate-800 outline-none" />
@@ -142,13 +146,17 @@ function Resume () {
     <div className="relative flex-1 flex justify-between overflow-hidden">
       <aside className={`resume-sidebar ${mobileView === "preview" ? "hidden md:block" : ""} relative shrink-0 space-y-2 shadow overflow-y-auto overflow-x-hidden transition-all bg-white ${sidePanelCollapse ? "w-full md:w-10 p-1" : "xl:w-110 md:w-82 w-full p-4"}`}>
         <div className="flex items-center justify-between border-b border-gray-300 pb-2">{!sidePanelCollapse && <img src="/logo.png" alt="Logo" className="h-6" />}<button className="hidden md:block p-2" onClick={() => setSidePanelCollapse(!sidePanelCollapse)} aria-label="Toggle editor panel">{sidePanelCollapse ? <TextAlignStart size={18} /> : <Menu size={18} />}</button></div>
-        <div className={sidePanelCollapse ? "md:hidden" : ""}><Header header={header} setHeader={setHeader} /><Experience experiences={content.experiences} setExperiences={sectionSetter("experiences")} /><Projects projects={content.projects} setProjects={sectionSetter("projects")} /><Skills skills={content.skills} setSkills={sectionSetter("skills")} /><Education education={content.education} setEducation={sectionSetter("education")} /><Certification certifications={content.certifications} setCertifications={sectionSetter("certifications")} /></div>
+        <div className={sidePanelCollapse ? "md:hidden" : ""}>{isDocument ? <BlockEditor blocks={content.blocks ?? []} setBlocks={sectionSetter("blocks")} /> : <><Header header={header} setHeader={setHeader} /><Experience experiences={content.experiences} setExperiences={sectionSetter("experiences")} /><Projects projects={content.projects} setProjects={sectionSetter("projects")} /><Skills skills={content.skills} setSkills={sectionSetter("skills")} /><Education education={content.education} setEducation={sectionSetter("education")} /><Certification certifications={content.certifications} setCertifications={sectionSetter("certifications")} /></>}</div>
       </aside>
       <div className={`resume-divider ${mobileView === "edit" ? "hidden md:flex" : "flex"} items-start min-w-0 flex-1 relative overflow-auto shadow-inner p-3 md:p-8`}>
-        <Builder header={content.header} experiences={content.experiences} projects={content.projects} skills={content.skills} education={content.education} certifications={content.certifications} settings={currentSettings} template={template} />
+        {isDocument ? <DocumentPreview blocks={content.blocks ?? []} template={template} zoom={zoom} /> : <Builder header={content.header} experiences={content.experiences} projects={content.projects} skills={content.skills} education={content.education} certifications={content.certifications} settings={currentSettings} template={template} />}
       </div>
     </div>
-    <div className="flex flex-wrap justify-between items-center px-3 py-2 bg-white gap-2 shadow-inner resume-toolbar"><SettingsToolbar settings={currentSettings} setSettings={setCurrentSettings} /><div className="flex items-center h-full gap-4"><SeperatorVertical /><GeneratePdf /></div></div>
+    <div className="flex flex-wrap justify-between items-center px-3 py-2 bg-white gap-2 shadow-inner resume-toolbar">{isDocument ? <label className="flex items-center gap-2 text-sm text-slate-700">
+        {template === "folio" ? "Folio · A4" : "Executive · Letter"}
+        <input aria-label="Preview zoom" className="w-24 accent-emerald-700" type="range" min="0.3" max="1.5" step="0.05" value={zoom} onChange={e => setZoom(Number(e.target.value))} />
+        {Math.round(zoom * 100)}%
+      </label> : <SettingsToolbar settings={currentSettings} setSettings={setCurrentSettings} />}<div className="flex items-center h-full gap-4"><SeperatorVertical /><GeneratePdf /></div></div>
   </div>;
 }
 export default Resume;

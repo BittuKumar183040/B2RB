@@ -1,0 +1,86 @@
+.paper-stack {
+  position: relative;
+  flex: none;
+  margin: 0 auto;
+  color: #101010;
+  overflow-wrap: anywhere;
+}
+.paper-folio {
+  --w: 210mm;
+  --h: 297mm;
+  --x: 18pt;
+  --y: 12pt;
+  font: 10.5pt/15.2pt "Ibarra Real Nova Variable", serif;
+  color: black;
+}
+.paper-executive {
+  --w: 8.5in;
+  --h: 11in;
+  --x: 40pt;
+  --y: 36pt;
+  font: 9.7pt/12pt Lato, Arial, sans-serif;
+}
+.paper-measure {
+  position: fixed;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  overflow: hidden;
+  width: calc(var(--w) - 2 * var(--x));
+  height: calc(var(--h) - 2 * var(--y));
+}
+.paper-number { text-align: center; font: 500 13px/32px Inter,sans-serif; color: #475569 }
+.paper-sheet {
+  box-sizing: border-box;
+  background: white;
+  width: var(--w);
+  min-height: var(--h);
+  padding: var(--y) var(--x);
+  box-shadow: 0 2px 6px #0f172a22;
+}
+.paper-stack .line { display: flex; justify-content: space-between; white-space: pre-wrap; }
+.line > div { min-width: 0 }
+.line time { flex: none; max-width: 32%; text-align: right; padding-left: 6pt; font-style: italic; font-weight: 400 }
+.line-name,.line-contact { text-align: center }
+.line-name > div,.line-contact > div { width: 100% }
+.line-name,.line-section { text-transform: uppercase; font-weight: 700 }
+.line-role,.line-project,.line-degree { font-weight: 700 }
+.line-location { font-style: italic }
+.line-bullet { position: relative; padding-left: 36pt }
+.line-bullet::before { content: "•"; position: absolute; left: 18pt; font-family: Arial,sans-serif; font-size: 12pt }
+.paper-folio .line-name { font-size: 22.5pt; line-height: 28pt; letter-spacing: 1pt }
+.paper-folio .line-contact { font-weight: 500 }
+.paper-folio .line-name,.paper-folio .line-role,.paper-folio .line-section,.paper-folio .line-topic,.paper-folio .line-project,.paper-folio strong { font-weight: 600 }
+.paper-folio .line-contact > div > span + span { margin-left: 11pt }
+.paper-folio .line-role time { font-style: normal; font-weight: 600 }
+.paper-folio .line-topic em,.paper-folio .line-project em { font-weight: 400 }
+.paper-folio .line-project em,.paper-folio .line-project time,.paper-folio .line-school { font-size: 9pt }
+.paper-folio .line-bullet { padding-left: 21pt }
+.paper-folio .line-bullet::before { left: 9pt; font-size: 10pt }
+.paper-folio .line-section { padding-top: 5pt }
+.paper-folio .line-skill,.paper-folio .line-degree,.paper-folio .line-school { padding-left: 9pt }
+.paper-folio .line-skill { padding-top: 3.6pt }
+.paper-folio .line-degree { font-style: italic }
+.paper-executive .line-name { font-size: 16pt; line-height: 20pt }
+.paper-executive .line-contact { padding-top: 2pt }
+.paper-executive a:not([href^="mailto"]) { color: #0645d9; text-decoration: underline }
+.paper-executive .line-section { padding-top: 12pt; border-bottom: .8pt solid #233248; color: #303e50; padding-bottom: 1pt; margin: 0 }
+.paper-executive .line-summary { padding-top: 13pt }
+.paper-executive .line-section + .line-skill { padding-top: 5pt }
+.paper-executive .line-skill { padding-top: 3pt }
+.paper-executive .line-role,.paper-executive .line-project { padding-top: 9pt; padding-right: 6pt }
+.paper-executive .line-project { padding-bottom: 6pt }
+.paper-executive .line-project a { font-weight: 400; font-style: italic }
+.paper-executive .line-location { color: #536175; font-weight: 600; padding-top: 1pt }
+.paper-executive .line-intro,.paper-executive .line-degree,.paper-executive .line-certificate { padding: 5pt 0 0 18pt }
+.paper-executive .line-bullet { padding-top: 3pt }
+.paper-executive .line-school { padding-left: 30pt }
+@media print {
+   .paper-editor { background: white !important; }
+  .paper-editor, .paper-editor > .relative, .paper-editor .resume-divider { display: block !important; margin: 0 !important; }
+  .paper-measure,.paper-number { display: none !important }
+  .paper-zoom { zoom: 1 !important }
+  .paper-sheet { box-shadow: none; min-height: 0; }
+  .paper-wrap + .paper-wrap { break-before: page }
+  .paper-stack .line { break-inside: avoid }
+}
