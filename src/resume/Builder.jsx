@@ -1,3 +1,5 @@
+import { Inline } from "./Inline";
+import { safeUrl, papers } from "./layout";
 import Seperator from '../components/Seperator';
 import { forwardRef } from 'react';
 import Header from './components/Header';
@@ -11,23 +13,21 @@ const HeaderTitle = ({ title }) => {
   )
 }
 
-const Builder = forwardRef(({ header, experiences, projects, skills, education, certifications, settings, template = "minimal" }, ref) => {
-  const selectedPreview = settings.previewType.find((o) => o.selected)?.value ?? "exact";
-  const selectedPageSize = settings.pageSize.find((o) => o.selected)?.value ?? "a4";
-  const selectedFont = settings.font.find((o) => o.selected)?.value ?? "font-sans";
-  const zoom = settings.zoom.value ?? 1;
-
-  const paper = { a4: { width: "210mm", minHeight: "297mm" }, letter: { width: "8.5in", minHeight: "11in" }, legal: { width: "8.5in", minHeight: "14in" } }[selectedPageSize] ?? { width: "210mm", minHeight: "297mm" };
+const Builder = forwardRef(({ header, experiences, projects, skills, education, certifications, design, zoom, webpage, template = "minimal" }, ref) => {
+  const [width, height] = papers[design.paper];
   const templateClasses = { minimal: "", modern: "resume-modern", sharp: "resume-sharp", compact: "resume-compact" };
 
   return (
     <div
-      style={{ transform: `scale(${zoom})`, fontFamily: `'${selectedFont}', sans-serif`, transformOrigin: "top center", width: selectedPreview === "exact" ? paper.width : "100%", minHeight: selectedPreview === "exact" ? paper.minHeight : undefined }}
+      style={{ zoom, fontFamily: '"' + design.font + '", sans-serif', width: webpage ? "100%" : width, minHeight: webpage ? undefined : height,
+        "--body-size": design.size + "pt", "--leading": design.spacing, "--accent": design.accent,
+        ...(design.margin && { padding: design.margin + "pt" }) }}
       data-template={template}
       className={`resume-page mx-auto border border-gray-300 rounded-sm px-8 py-7 flex flex-col shrink-0 bg-white ${templateClasses[template] ?? ""}`}
       ref={ref}
     >
 
+      <style>{'@page {size: ' + design.paper + '; margin: ' + (design.margin ?? 30) + 'pt;}'}</style>
       <Header header={header} />
 
       {/* EXPERIENCE */}
@@ -35,28 +35,28 @@ const Builder = forwardRef(({ header, experiences, projects, skills, education, 
       {experiences.map((exp, i) => (
         <div key={i} className="text-sm">
           <div className="flex justify-between font-semibold">
-            <span>{exp.company.value}</span>
+            <span><Inline label="company" path={["experiences", i, "company", "value"]} value={exp.company.value} /></span>
             <span>
-              {exp.duration.value.start} - {exp.duration.value.end}
+              <Inline label="start" path={["experiences", i, "duration", "value", "start"]} value={exp.duration.value.start} /> - <Inline label="end" path={["experiences", i, "duration", "value", "end"]} value={exp.duration.value.end} />
             </span>
           </div>
           <div className="flex justify-between italic">
-            <span>{exp.designation.value}</span>
-            <span>{exp.location.value}</span>
+            <span><Inline label="designation" path={["experiences", i, "designation", "value"]} value={exp.designation.value} /></span>
+            <span><Inline label="location" path={["experiences", i, "location", "value"]} value={exp.location.value} /></span>
           </div>
           <div className="space-y-px">
-            {exp.description.value.map((section, idx) => (<div>
-              <div key={idx} className=' flex items-center gap-2'>
+            {exp.description.value.map((section, idx) => (<div key={idx}>
+              <div className=' flex items-center gap-2'>
                 <div className=" font-semibold ">
-                  {section.label}
+                  <Inline label="Specialty" path={["experiences", i, "description", "value", idx, "label"]} value={section.label} />
                 </div>
                 {section.sublabel && section.sublabel.value.length > 0 &&
                   <div className=" italic">
-                    <> - {section.sublabel.value.join(", ")}</>
+                    <> - <Inline label="Technologies" path={["experiences", i, "description", "value", idx, "sublabel", "value"]} value={section.sublabel.value} /></>
                   </div>
                 }
               </div>
-              <ul className={`list-disc ${section.sublabel && section.sublabel.value.length > 0 ? "ml-7" : "ml-6"}`}>{section.value.filter(Boolean).map((bullet, bulletIndex) => <li key={bulletIndex}>{bullet}</li>)}</ul>
+              <ul className={`list-disc ${section.sublabel && section.sublabel.value.length > 0 ? "ml-7" : "ml-6"}`}>{section.value.map((bullet, bulletIndex) => bullet && <li key={bulletIndex}><Inline label="Experience bullet" path={["experiences", i, "description", "value", idx, "value", bulletIndex]} value={bullet} /></li>)}</ul>
             </div>
             ))}
           </div>
@@ -68,27 +68,27 @@ const Builder = forwardRef(({ header, experiences, projects, skills, education, 
           <HeaderTitle title={"PROJECTS"} />
         )}
         {projects?.map((project, index) => {
-          const tech = project.technology.value.join(", ")
+
           return (
             <section key={index}>
               <div className="flex justify-between gap-2 text-sm font-medium">
                 <div className="flex gap-2 items-center">
-                  <span className={project.title.className}>{project.title.value}</span>
+                  <span className={project.title.className}><Inline label="title" path={["projects", index, "title", "value"]} value={project.title.value} /></span>
                   <span>|</span>
-                  <span className={project.technology.className}>{tech}</span>
+                  <span className={project.technology.className}><Inline label="technology" path={["projects", index, "technology", "value"]} value={project.technology.value} /></span>
                 </div>
                 <div className="flex flex-1 gap-2 ml-2">
                   {project.live.value && (
-                    <a className={project.live.className} href={project.live.value} rel="noopener noreferrer" target="_blank" >View</a>
+                    <a className={project.live.className} href={safeUrl(project.live.value)} rel="noopener noreferrer" target="_blank" >View</a>
                   )}
                   {project.github.value && (
-                    <a className={project.github.className} href={project.github.value} rel="noopener noreferrer" target="_blank" >Github</a>
+                    <a className={project.github.className} href={safeUrl(project.github.value)} rel="noopener noreferrer" target="_blank" >Github</a>
                   )}
                 </div>
-                <div className={project.date.className}>{project.date.value}</div>
+                <div className={project.date.className}><Inline label="date" path={["projects", index, "date", "value"]} value={project.date.value} /></div>
               </div>
               <ol className={project.description.className}>
-                {project.description.value.filter(Boolean).map((bullet, bulletIndex) => <li key={bulletIndex}>{bullet}</li>)}
+                {project.description.value.map((bullet, bulletIndex) => bullet && <li key={bulletIndex}><Inline label="Project bullet" path={["projects", index, "description", "value", bulletIndex]} value={bullet} /></li>)}
               </ol>
             </section>
           )
@@ -102,14 +102,14 @@ const Builder = forwardRef(({ header, experiences, projects, skills, education, 
         )}
         <div className="space-y-px ml-3">
           {skills.map((skill, index) => {
-            const items = skill.items.value.join(", ")
+
             return (
               <p key={index}>
                 <span className={skill.category.className}>
-                  {skill.category.value}:
+                  <Inline label="category" path={["skills", index, "category", "value"]} value={skill.category.value} />:
                 </span>
                 <span className={skill.items.className}>
-                  {" "}{items}
+                  {" "}<Inline label="items" path={["skills", index, "items", "value"]} value={skill.items.value} />
                 </span>
               </p>
             )
@@ -123,19 +123,19 @@ const Builder = forwardRef(({ header, experiences, projects, skills, education, 
           <div key={index} className="ml-3">
             <div className="flex justify-between text-sm font-medium mt-2">
               <p className={edu.degree.className}>
-                {edu.degree.value}
+                <Inline label="degree" path={["education", index, "degree", "value"]} value={edu.degree.value} />
               </p>
 
               <p className={edu.location.className}>
-                {edu.location.value}
+                <Inline label="location" path={["education", index, "location", "value"]} value={edu.location.value} />
               </p>
             </div>
             <div className="flex justify-between text-sm mt-1">
               <p className={edu.college.className}>
-                {edu.college.value}
+                <Inline label="college" path={["education", index, "college", "value"]} value={edu.college.value} />
               </p>
               <p className={edu.duration.className}>
-                {edu.duration.value}
+                <Inline label="duration" path={["education", index, "duration", "value"]} value={edu.duration.value} />
               </p>
             </div>
           </div>
@@ -151,13 +151,13 @@ const Builder = forwardRef(({ header, experiences, projects, skills, education, 
           {certifications.map((cert, index) => (
             <li key={index}>
               <span className={cert.title.className}>
-                {cert.title.value}
+                <Inline label="title" path={["certifications", index, "title", "value"]} value={cert.title.value} />
               </span>
               {cert.year.value && (
-                <span className={cert.year.className}> {" - "}{cert.year.value} </span>
+                <span className={cert.year.className}> {" - "}<Inline label="year" path={["certifications", index, "year", "value"]} value={cert.year.value} /> </span>
               )}
               {cert.issuer.value && (
-                <span> {" | "}{cert.issuer.value} </span>
+                <span> {" | "}<Inline label="issuer" path={["certifications", index, "issuer", "value"]} value={cert.issuer.value} /> </span>
               )}
             </li>
           ))}

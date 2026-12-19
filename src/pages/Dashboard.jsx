@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowUpRight, FileText, Plus, Trash2 } from "lucide-react";
+import { ArrowUpRight, Copy, FileText, Plus, Trash2 } from "lucide-react";
 import Navbar from "./components/Navbar";
-import { deleteResume, listResumes } from "../helper/resumeApi";
+import Share from "../resume/Share";
+import { createResume, getResume, deleteResume, listResumes } from "../helper/resumeApi";
 
 const formatDate = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 const accents = {
@@ -30,6 +31,18 @@ export default function Dashboard() {
     }
   }, []);
   useEffect(() => { refresh(); }, [refresh]);
+
+  async function duplicate(id) {
+    setDeleting(id);
+    setDeleteError("");
+    try {
+      const { title, template, content } = await getResume(id);
+      const copy = await createResume({ title: ("Copy of " + title).slice(0, 160), template, content });
+      setResumes(items => [copy, ...items]);
+    } catch {
+      setDeleteError("Could not copy the resume. Please try again.");
+    } finally { setDeleting(null); }
+  }
 
   async function remove(resume) {
     if (!window.confirm(`Permanently delete “${resume.title}”?`)) return;
@@ -80,6 +93,7 @@ export default function Dashboard() {
                   <span className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold capitalize ${accents[resume.template] || accents.minimal}`}>
                     <FileText size={15} /> {resume.template}
                   </span>
+                  <span className="ml-auto text-xs font-medium text-slate-500">{resume.shared ? "Link active" : "Private"}</span>
                   <button disabled={deleting !== null} onClick={() => remove(resume)} aria-label={`Delete ${resume.title}`}
                     className="rounded-lg p-3 text-slate-500 hover:bg-red-50 hover:text-red-700"><Trash2 size={16} /></button>
                 </div>
@@ -90,6 +104,10 @@ export default function Dashboard() {
                   </div>
                   <ArrowUpRight aria-hidden="true" size={20} className="shrink-0 text-emerald-700" />
                 </Link>
+                <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3">
+                  <Share id={resume.id} saved onAccess={shared => setResumes(items => items.map(item => item.id === resume.id ? { ...item, shared } : item))} />
+                  <button className="flex items-center gap-2 text-sm text-slate-600 hover:text-emerald-800" disabled={deleting !== null} onClick={() => duplicate(resume.id)}><Copy size={15} /> Duplicate</button>
+                </div>
               </li>
             ))}
           </ul>

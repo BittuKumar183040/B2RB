@@ -1,0 +1,53 @@
+.studio-controls {
+  display:flex; align-items:center; flex-wrap:wrap; gap:8px; background:white; padding:9px 16px;
+  border-bottom:1px solid #dde6e8; font:500 13px Inter,sans-serif; color:#344457;
+}
+.tool-group {display:flex; align-items:center; gap:2px; border-left:1px solid #dbe3e8; padding-left:8px}
+.studio-controls :is(select,button), .share-btn, .color-tool {
+  display:inline-flex; align-items:center; justify-content:center; cursor:pointer; gap:6px;
+  border-radius:7px; height:33px; padding:0 8px; font-size:13px;
+}
+.studio-controls select {background:#f5f7fa; min-width:0}
+.studio-controls .font-list {max-width:155px}
+.studio-controls button:hover,.studio-controls select:hover,.color-tool:hover {background:#e9f1f2}
+.studio-controls .mode,.share-btn {font-weight:600; color:#08644e; background:#e4f7f0; padding:0 12px}
+.studio-controls button[aria-pressed=true],.share-primary {background:#006e55; color:#fff}
+.color-tool {flex-direction:column; gap:0; font-weight:700; line-height:1.35}
+.color-tool input {cursor:pointer; width:20px; height:7px; padding:0; border:0}
+.color-tool input::-webkit-color-swatch-wrapper {padding:0}
+.color-tool input::-webkit-color-swatch {border:0; border-radius:2px}
+.share-modal {margin:auto; padding:24px; border-radius:18px; color:#152837; width:min(430px,92vw); box-shadow:0 20px 80px #142e3240}
+.share-modal::backdrop {background:#0a223657}
+.share-primary {padding:10px 16px; border-radius:8px; font-size:14px; font-weight:600}
+.share-modal button {cursor:pointer}
+.share-btn:disabled,.share-primary:disabled {opacity:.5; cursor:wait}
+.inline-target {cursor:text; border-radius:2px; outline:1px dashed #0d937037; outline-offset:1px}
+.inline-target:hover,.inline-target:focus {background:#dcfaf0; outline-color:#089675}
+.inline-target a {pointer-events:none}
+.inline-empty {font-weight:400; color:#67837a; font-style:italic}
+.inline-entry {
+  display:inline-block; field-sizing:content; min-width:5ch; max-width:100%; vertical-align:top;
+  white-space:pre-wrap; font:inherit; letter-spacing:inherit; text-transform:none; text-align:inherit;
+  border:0; outline:1.5px solid #008761; border-radius:2px; background:#effff9; color:#123731; resize:vertical;
+}
+.paper-stack .line-name,.paper-stack .line-section,.resume-page h1 {color:var(--accent,inherit)}
+.paper-executive .line-section {color:var(--accent,#303e50); border-color:var(--accent,#233248)}
+.resume-page.resume-modern h1 {color:var(--accent,#2563eb)}
+.resume-page.resume-sharp h1 {border-color:var(--accent,#7c3aed)}
+.resume-page {overflow-wrap:anywhere}
+.resume-page .text-sm {font-size:var(--body-size); line-height:var(--leading)}
+.resume-page .text-xs {font-size:calc(var(--body-size) * .857); line-height:var(--leading)}
+@media(max-width:800px) {
+  .studio-controls {padding:6px 8px; gap:4px; justify-content:space-between}
+  .tool-group {border:0; padding:0}
+  .studio-controls .font-list {max-width:110px}
+  .studio-controls :is(select,button),.color-tool {padding:0 5px; font-size:12px; height:30px}
+  .studio-controls .mode {padding:0 7px}
+}
+@media print {
+  .studio-controls,.inline-empty,.share-modal {display:none!important}
+  .inline-target {outline:none}
+  .resume-page {zoom:1!important; padding:0!important; display:block!important}
+  .paper-editor .resume-divider {box-shadow:none!important}
+}
+.studio-controls button:disabled {opacity:.35; cursor:default}

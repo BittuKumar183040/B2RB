@@ -1,3 +1,4 @@
+import SharedResume from './pages/SharedResume'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import Landing from './pages/Landing'
 import Resume from './pages/Resume'
@@ -13,6 +14,7 @@ const App = () => {
   return (
     <BrowserRouter>
       <Routes>
+        <Route path="/share" element={<SharedResume />} />
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />
         <Route path="/auth-success" element={<AuthSuccess />} />

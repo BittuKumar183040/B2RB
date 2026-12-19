@@ -6,6 +6,8 @@ import "@fontsource/lato/700-italic.css";
 import "@fontsource-variable/ibarra-real-nova/wght-italic.css";
 import { labels, paginate } from "./blocks";
 import "./document.css";
+import { Inline, CanvasEditing } from "./Inline";
+import { papers } from "./layout";
 
 export function BlockEditor({ blocks, setBlocks }) {
   const [removed, setRemoved] = useState(null);
@@ -48,45 +50,55 @@ function inline(text) {
   });
 }
 
-function Row({ block, folio }) {
+function Row({ block, folio, editing }) {
   const { kind, text, date } = block;
   if (kind === "break") return <div />;
   return <div className={'line line-' + kind}>
-    <div>{kind === "contact" ? text.split("|").map((item, i) => {
+    <div><Inline path={["blocks", block.index, "text"]} label={labels[kind]} value={text}>{kind === "contact" ? text.split("|").map((item, i) => {
       const value = item.trim();
       const email = /^[^\s@]+@[^\s@]+$/.test(value);
       const Icon = email ? MailFilled : value.includes("github.com") ? GithubFilled : value.includes("linkedin.com") ? LinkedinFilled : null;
       return <span key={i}>{!folio && i > 0 && " | "}{folio && Icon && <Icon />} {email ? <a href={'mailto:' + value}>{value}</a> : inline(value)}</span>;
-    }) : inline(text)}</div>
-    {date && <time>{date}</time>}
+    }) : inline(text)}</Inline></div>
+    {(date || (editing && ["role", "location", "project", "school"].includes(kind))) && <time><Inline path={["blocks", block.index, "date"]} label="Date or location" value={date} limit={160} /></time>}
   </div>;
 }
 
-export function DocumentPreview({ blocks, template, zoom }) {
+export function DocumentPreview({ blocks, template, zoom, design, editing }) {
   const measure = useRef(null);
   const folio = template === "folio";
   const [pages, setPages] = useState([[]]);
-  const visible = useMemo(() => blocks.filter(b => b.kind === "break" || b.text.trim() || b.date), [blocks]);
+  const visible = useMemo(() => blocks.map((block, index) => ({ ...block, index }))
+    .filter(b => editing || b.kind === "break" || b.text.trim() || b.date), [blocks, editing]);
+  const [width, height] = papers[design.paper];
   useLayoutEffect(() => {
     const el = measure.current;
     const compute = () => {
-      if (!el.clientHeight) return;
+      if (!el.clientHeight || el.parentElement.querySelector(".inline-entry:focus")) return;
       const heights = Array.from(el.children, row => row.getBoundingClientRect().height);
       const next = paginate(visible, heights, el.clientHeight - 2);
       setPages(old => JSON.stringify(old) === JSON.stringify(next) ? old : next);
     };
     const observer = new ResizeObserver(compute);
     for (const row of el.children) observer.observe(row);
+    observer.observe(el);
+    const afterEdit = () => requestAnimationFrame(compute);
+    const root = el.parentElement;
+    root.addEventListener("focusout", afterEdit);
     compute();
-    return () => observer.disconnect();
+    return () => { root.removeEventListener("focusout", afterEdit); observer.disconnect(); };
   }, [visible]);
-  return <div className={'paper-stack paper-' + template}>
-    <style>{'@page { size: ' + (folio ? "A4" : "letter") + '; margin: 0; }'}</style>
-    <div aria-hidden="true" inert className="paper-measure" ref={measure}>{visible.map((block, i) => <Row key={i} block={block} folio={folio} />)}</div>
+  return <div className={'paper-stack paper-' + template} style={{
+    "--w": width, "--h": height, fontFamily: '"' + design.font + '", sans-serif',
+    fontSize: design.size + "pt", lineHeight: design.spacing, "--accent": design.accent,
+    ...(design.margin && { "--x": design.margin + "pt", "--y": design.margin + "pt" }),
+  }}>
+    <style>{'@page { size: ' + design.paper + '; margin: 0; }'}</style>
+    <CanvasEditing change={null}><div aria-hidden="true" inert className="paper-measure" ref={measure}>{visible.map((block, i) => <Row key={i} block={block} folio={folio} />)}</div></CanvasEditing>
     <div className="paper-zoom" style={{ zoom }}>
       {pages.map((page, p) => <div className="paper-wrap" key={p}>
         <div className="paper-number">Page {p + 1} of {pages.length}</div>
-        <article className="paper-sheet">{page.map(i => visible[i] && <Row key={i} block={visible[i]} folio={folio} />)}</article>
+        <article className="paper-sheet">{page.map(i => visible[i] && <Row key={i} block={visible[i]} folio={folio} editing={editing} />)}</article>
       </div>)}
     </div>
   </div>;

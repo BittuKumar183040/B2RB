@@ -1,104 +1,48 @@
-import ZoomHandler from "./ZoomHandler";
+import { Undo2, Redo2, Minus, Plus, Scan, RotateCcw, PencilLine, Check } from "lucide-react";
+import { FONTS } from "../data/fonts";
 
-const getSelected = (arr) => arr.find((o) => o.selected) ?? arr[0];
-const selectOption = (arr, value) => arr.map((o) => ({ ...o, selected: o.value === value }));
-
-const SettingsToolbar = ({ settings, setSettings }) => {
-  const update = (key, value) =>
-    setSettings((prev) => {
-      const current = prev[key];
-      if (current && !Array.isArray(current)) {
-        return { ...prev, [key]: { ...current, value } };
-      }
-      return { ...prev, [key]: selectOption(current, value) };
-    });
-
-  return (
-    <div className="flex flex-wrap items-center gap-3 text-sm text-slate-700">
-      <ZoomHandler settings={settings} setSettings={setSettings} />
-      <Divider />
-
-      <SettingSelect label="Page" options={settings.pageSize} onChange={(v) => update("pageSize", v)} />
-
-      <Divider />
-      <FontSelect options={settings.font} onChange={(v) => update("font", v)} />
-
-      <Divider />
-      <SegmentedToggle options={settings.previewType} onChange={(v) => update("previewType", v)} />
+export default function SettingsToolbar({ undo, redo, design, update, zoom, setZoom, editing, toggleEdit, webpage, toggleWebpage }) {
+  const select = (key, value) => update(prev => ({ ...prev, [key]: value }));
+  const step = by => setZoom(Math.min(2, Math.max(0.25, Math.round((zoom + by) * 100) / 100)));
+  return <div className="studio-controls resume-toolbar">
+    <button className="mode" aria-pressed={editing} onClick={toggleEdit}>
+      {editing ? <Check size={16} /> : <PencilLine size={16} />}{editing ? "Done editing" : "Edit canvas"}
+    </button>
+    <div className="tool-group">
+      <button disabled={!undo} onClick={undo} aria-label="Undo" title="Undo"><Undo2 size={16} /></button>
+      <button disabled={!redo} onClick={redo} aria-label="Redo" title="Redo"><Redo2 size={16} /></button>
     </div>
-  );
-};
-
-const Divider = () => <div className="h-5 w-px bg-slate-200" />;
-
-const SettingSelect = ({ label, options, onChange }) => {
-  const selected = getSelected(options);
-  return (
-    <label className="flex items-center gap-1.5">
-      <span className="text-slate-400 text-xs font-medium uppercase tracking-wide lg:block hidden">
-        {label}
-      </span>
-      <select
-        value={selected.value}
-        onChange={(e) => onChange(e.target.value)}
-        className="h-6 px-2 border border-slate-200 rounded-lg outline-none text-slate-800 bg-white focus:ring-2 focus:ring-emerald-400 focus:border-transparent transition-all"
-      >
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
+    <div className="tool-group">
+      <select aria-label="Font family" value={design.font} onChange={e => select("font", e.target.value)} className="font-list">
+        {["Serif", "Sans Serif", "Mono"].map(group => <optgroup key={group} label={group}>
+          {FONTS.filter(f => f.category === group && f.value !== "Ibarra Real Nova").map(f =>
+            <option key={f.value} value={f.value} style={{ fontFamily: f.value }}>{f.label.replace(" Variable", "")}</option>)}
+        </optgroup>)}
       </select>
-    </label>
-  );
-};
-
-const SegmentedToggle = ({ options, onChange }) => {
-  const selected = getSelected(options);
-  return (
-    <div className="flex items-center rounded-lg border border-slate-200 overflow-hidden">
-      {options.map((o) => (
-        <button
-          key={o.value}
-          onClick={() => onChange(o.value)}
-          className={`h-6 px-3 text-sm transition-colors cursor-pointer
-            ${o.value === selected.value
-              ? "bg-emerald-600 text-white"
-              : "bg-white text-slate-600 hover:bg-slate-50"
-            }`}
-        >
-          {o.label}
-        </button>
-      ))}
+      <select aria-label="Font size" title="Body font size" value={design.size} onChange={e => select("size", Number(e.target.value))}>
+        {[8, 9, 9.5, 9.7, 10, 10.5, 11, 11.5, 12, 13, 14, 15, 16].map(n => <option key={n} value={n}>{n} pt</option>)}
+      </select>
+      <label className="color-tool" title="Heading color">A<input type="color" aria-label="Heading color" value={design.accent ?? "#172d40"} onChange={e => select("accent", e.target.value)} /></label>
     </div>
-  );
-};
-
-const FontSelect = ({ options, onChange }) => {
-  const selected = options.find((o) => o.selected) ?? options[0];
-  return (
-    <label className="flex items-center gap-1.5">
-      <span className="text-slate-400 text-xs font-medium uppercase tracking-wide">Font</span>
-      <select
-        value={selected.value}
-        onChange={(e) => onChange(e.target.value)}
-        style={{ fontFamily: `'${selected.value}', sans-serif` }}
-        className="h-8 px-2 border border-slate-200 rounded-lg outline-none text-slate-800 bg-white focus:ring-2 focus:ring-emerald-400 focus:border-transparent transition-all"
-      >
-        {["Sans Serif", "Serif", "Mono"].map((cat) => (
-          <optgroup key={cat} label={cat}>
-            {options
-              .filter((o) => o.category === cat)
-              .map((o) => (
-                <option key={o.value} value={o.value} style={{ fontFamily: `'${o.value}', sans-serif` }}>
-                  {o.label}
-                </option>
-              ))}
-          </optgroup>
-        ))}
+    <div className="tool-group">
+      <select aria-label="Page size" value={design.paper} onChange={e => select("paper", e.target.value)}>
+        <option value="a4">A4</option><option value="letter">Letter</option><option value="legal">Legal</option>
       </select>
-    </label>
-  );
-};
-
-export default SettingsToolbar;
+      <select aria-label="Line spacing" value={[1, 1.15, 1.3, 1.5, 1.75, 2].includes(design.spacing) ? design.spacing : ""} onChange={e => select("spacing", e.target.value ? Number(e.target.value) : undefined)}>
+        <option value="">Line spacing</option>
+        {[1, 1.15, 1.3, 1.5, 1.75, 2].map(v => <option key={v} value={v}>Line {v}</option>)}
+      </select>
+      <select aria-label="Margins" value={design.margin ?? ""} onChange={e => select("margin", e.target.value ? Number(e.target.value) : undefined)}>
+        <option value="">Margins</option><option value="14">Narrow</option><option value="28">Normal</option><option value="44">Wide</option>
+      </select>
+      <button aria-label="Reset styling" title="Reset styling" onClick={() => update({})}><RotateCcw size={15} /></button>
+    </div>
+    <div className="tool-group ml-auto">
+      {toggleWebpage && <button aria-pressed={webpage} onClick={toggleWebpage}>Webpage</button>}
+      <button aria-label="Zoom out" onClick={() => step(-0.1)}><Minus size={16} /></button>
+      <button title="Actual size" onClick={() => setZoom(1)} className="tabular-nums">{Math.round(zoom * 100)}%</button>
+      <button aria-label="Zoom in" onClick={() => step(0.1)}><Plus size={16} /></button>
+      <button aria-label="Fit to width" title="Fit to width" onClick={() => setZoom(null)}><Scan size={16} /></button>
+    </div>
+  </div>;
+}
